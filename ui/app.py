@@ -29,6 +29,7 @@ from collections import defaultdict
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from core.scanner import scan_network, scan_range, is_target_fully_local, get_local_subnet, check_root, get_network_interfaces, capture_traffic, ContinuousMonitor
 from __main__ import __version__
+from ui.theme import apply_theme, tc, set_theme, toggle_theme, current_theme, theme_icon
 
 
 def load_colored_svg(path, color, size=24):
@@ -47,7 +48,7 @@ def load_colored_svg(path, color, size=24):
 class LogoIniziale(QSplashScreen):
     def __init__(self):
         pixmap = QPixmap(600,350)
-        pixmap.fill(QColor("#0d0d0d"))
+        pixmap.fill(QColor(tc("background")))
 
         painter = QPainter(pixmap)
 
@@ -64,7 +65,7 @@ class LogoIniziale(QSplashScreen):
             x = (600 - logo.width()) // 2
             painter.drawPixmap(x, 40, logo)
 
-        painter.setPen(QColor("#00ff99"))
+        painter.setPen(QColor(tc("foreground")))
         painter.setFont(QFont("JetBrains Mono" , 28, QFont.Weight.Bold))
         painter.drawText(
             pixmap.rect().adjusted(0,210,0,0),
@@ -72,7 +73,7 @@ class LogoIniziale(QSplashScreen):
             "L0p4Map"
         )
 
-        painter.setPen(QColor("#444444"))
+        painter.setPen(QColor(tc("faint")))
         painter.setFont(QFont("JetBrains Mono", 10))
         painter.drawText(
             pixmap.rect().adjusted(0,270,0,0),
@@ -80,7 +81,7 @@ class LogoIniziale(QSplashScreen):
             "Nmap was blind. L0p4Map sees."
         )
 
-        painter.setPen(QColor("#333333"))
+        painter.setPen(QColor(tc("disabled")))
         painter.setFont(QFont("JetBrains Mono", 8))
         painter.drawText(
             pixmap.rect().adjusted(0,300,0,0),
@@ -88,7 +89,7 @@ class LogoIniziale(QSplashScreen):
             f"v{__version__} - loading..."
         )
 
-        painter.setPen(QColor("#00ff22"))
+        painter.setPen(QColor(tc("success")))
         painter.drawRect(0,0,599,349)
         painter.end()
 
@@ -458,58 +459,7 @@ class MainWindow(QMainWindow):
         self._monitor_active = False
 
     def _apply_theme(self):
-        self.setStyleSheet("""
-            QMainWindow, QWidget {
-                background-color: #0d0d0d;
-                color: #e0e0e0;
-                font-family: 'JetBrains Mono', 'Fira Code', monospace;
-                font-size: 13px;
-            }
-            QPushButton {
-                background-color: #1a1a2e;
-                color: #00ff99;
-                border: 1px solid #00ff99;
-                padding: 6px 18px;
-                font-weight: bold;
-                letter-spacing: 1px;
-            }
-            QPushButton:hover {
-                background-color: #00ff99;
-                color: #0d0d0d;
-            }
-            QPushButton:disabled {
-                color: #333;
-                border-color: #333;
-            }
-            QTableWidget {
-                background-color: #111111;
-                gridline-color: #1e1e1e;
-                border: none;
-            }
-            QTableWidget::item:selected {
-                background-color: #00ff9922;
-                color: #00ff99;
-            }
-            QHeaderView::section {
-                background-color: #0d0d0d;
-                color: #00ff99;
-                border: none;
-                border-bottom: 1px solid #00ff99;
-                padding: 4px;
-                font-weight: bold;
-                letter-spacing: 1px;
-            }
-            QLabel#subnet_label {
-                color: #888888;
-                font-size: 12px;
-            }
-            QLabel#title_label {
-                color: #00ff99;
-                font-size: 24px;
-                font-weight: bold;
-                letter-spacing: 4px;
-            }
-        """)
+        apply_theme(self)
 
     def _build_ui(self):
         central = QWidget()
@@ -539,15 +489,15 @@ class MainWindow(QMainWindow):
         root_layout.addWidget(body, stretch=1)
 
         self.statusBar().showMessage("Ready.")
-        self.statusBar().setStyleSheet("color: #555; font-size: 11px;")
+        self.statusBar().setStyleSheet("color: @subtle; font-size: 11px;")
 
     def _build_sidebar(self):
         sidebar = QWidget()
         sidebar.setFixedWidth(56)
         sidebar.setStyleSheet("""
             QWidget {
-                background-color: #080808;
-                border-right: 1px solid #1a1a1a;
+                background-color: @background;
+                border-right: 1px solid @border;
             }
         """)
         layout = QVBoxLayout(sidebar)
@@ -559,7 +509,7 @@ class MainWindow(QMainWindow):
         def make_btn(icon_file, tooltip):
             icon_path = os.path.join(assets, icon_file)
             btn = QPushButton()
-            btn.setIcon(load_colored_svg(icon_path, "#666666", size=22))
+            btn.setIcon(load_colored_svg(icon_path, tc("subtle"), size=22))
             btn.setIconSize(QSize(20, 20))
             btn.setToolTip(tooltip)
             btn.setFixedSize(48, 48)
@@ -568,10 +518,10 @@ class MainWindow(QMainWindow):
                 QPushButton {
                     background-color: transparent;
                     border: none;
-                    border-radius: 0px;
+                    border-radius: 6px;
                 }
                 QPushButton:hover {
-                    background-color: #111111;
+                    background-color: @card;
                 }
             """)
             return btn, icon_path
@@ -609,8 +559,9 @@ class MainWindow(QMainWindow):
         return sidebar
 
     def _set_active_nav(self, index):
+        self._nav_index = index
         for i, (btn, path) in enumerate(self.nav_btns):
-            color = "#00ff99" if i == index else "#666666"
+            color = tc("foreground") if i == index else tc("subtle")
             btn.setIcon(load_colored_svg(path, color))
 
     def _build_toolbar(self):
@@ -629,14 +580,14 @@ class MainWindow(QMainWindow):
         self.subnet_label.setStyleSheet("""
                 QLineEdit#subnet_label {
                     background-color: transparent;
-                    color: #888888;
+                    color: @muted_foreground;
                     border: none;
                     border-bottom: 1px solid transparent;
                     font-size: 12px;
                 }
                 QLineEdit#subnet_label:focus {
-                    color: #00ff99;
-                    border-bottom: 1px solid #00ff99;
+                    color: @foreground;
+                    border-bottom: 1px solid @foreground;
                 }
         """)
 
@@ -644,29 +595,29 @@ class MainWindow(QMainWindow):
         self.iface_selector.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.iface_selector.setStyleSheet("""
                 QComboBox {
-                    background-color: #111111;
-                    color: #aaaaaa;
-                    border: 1px solid #222222;
+                    background-color: @card;
+                    color: @muted_foreground;
+                    border: 1px solid @border;
                     padding: 4px 10px;
                     font-size: 11px;
                 }
                 QComboBox:hover {
-                    border-color: #00f999;
-                    color: #00ff99;
+                    border-color: @foreground;
+                    color: @foreground;
                 }
                 QComboBox QAbstractItemView {
-                    background-color: #111111;
-                    color: #aaaaaa;
-                    selection-background-color: #00ff99;
-                    selection-color: #00ff99;
-                    border: 1px solid #1a1a1a;
+                    background-color: @card;
+                    color: @muted_foreground;
+                    selection-background-color: @primary;
+                    selection-color: @foreground;
+                    border: 1px solid @border;
                 }
         """)
 
         self._load_interfaces()
         self.iface_selector.currentIndexChanged.connect(self._on_iface_changed)
 
-        self.scan_button = QPushButton("[ SCAN ]")
+        self.scan_button = QPushButton("Scan")
         self.scan_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.scan_button.clicked.connect(self._start_scan)
 
@@ -676,9 +627,34 @@ class MainWindow(QMainWindow):
         layout.addSpacing(12)
         layout.addWidget(self.iface_selector)
         layout.addStretch()
+
+        self.theme_button = QPushButton()
+        self.theme_button.setFixedSize(36, 36)
+        self.theme_button.setIconSize(QSize(18, 18))
+        self.theme_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.theme_button.setStyleSheet("""
+            QPushButton { background-color: transparent; border: 1px solid @border; border-radius: 6px; padding: 0; }
+            QPushButton:hover { background-color: @accent; border-color: @border; }
+        """)
+        self.theme_button.clicked.connect(self._toggle_theme)
+        self._refresh_theme_button()
+        layout.addWidget(self.theme_button)
+        layout.addSpacing(8)
         layout.addWidget(self.scan_button)
 
         return toolbar
+
+    def _refresh_theme_button(self):
+        dark = current_theme() == "dark"
+        self.theme_button.setIcon(theme_icon("sun" if dark else "moon", tc("foreground")))
+        self.theme_button.setToolTip("Switch to light theme" if dark else "Switch to dark theme")
+
+    def _toggle_theme(self):
+        name = toggle_theme()
+        self._refresh_theme_button()
+        self._set_active_nav(getattr(self, "_nav_index", 0))
+        if getattr(self, "graph_ready", False):
+            self.graph_view.page().runJavaScript(f"setTheme('{name}')")
 
     def _load_interfaces(self):
         interfaces = get_network_interfaces()
@@ -735,7 +711,7 @@ class MainWindow(QMainWindow):
         splitter.addWidget(self._build_table())
         splitter.addWidget(self._build_detail_panel())
         splitter.setSizes([800, 400])
-        splitter.setStyleSheet("QSplitter::handle { background-color: #1a1a1a; }")
+        splitter.setStyleSheet("QSplitter::handle { background-color: @border; }")
         layout.addWidget(splitter, stretch=1)
 
         return home
@@ -768,7 +744,7 @@ class MainWindow(QMainWindow):
 
         target_label = QLabel("TARGET")
         target_label.setStyleSheet("""
-                color: #00ff99;
+                color: @foreground;
                 font-size: 11px;
                 letter-spacing: 2px;
         """)
@@ -778,14 +754,14 @@ class MainWindow(QMainWindow):
         self.scan_target.setPlaceholderText("192.168.1.1")
         self.scan_target.setStyleSheet("""
             QLineEdit {
-                background-color: #111111;
-                color: #e0e0e0;
-                border: 1px solid #1a1a1a;
+                background-color: @card;
+                color: @foreground;
+                border: 1px solid @border;
                 padding: 6px;
-                font-family: 'JetBrains Mono', monospace;
+                font-family: 'Geist Mono', 'JetBrains Mono', monospace;
             }
             QLineEdit:focus {
-                border: 1px solid #00ff99;
+                border: 1px solid @foreground;
             }
         """)
         layout.addWidget(self.scan_target)
@@ -845,13 +821,13 @@ class MainWindow(QMainWindow):
         for section_name, options in sections.items():
             sep = QWidget()
             sep.setFixedHeight(1)
-            sep.setStyleSheet("background-color: #1a1a1a;")
+            sep.setStyleSheet("background-color: @border;")
             layout.addWidget(sep)
             layout.addSpacing(4)
 
             sec_label = QLabel(section_name)
             sec_label.setStyleSheet("""
-                    color: #00ff99;
+                    color: @foreground;
                     font-size: 11px;
                     letter-spacing: 2px;
             """)
@@ -864,22 +840,22 @@ class MainWindow(QMainWindow):
                 cb.setToolTip(flag)
                 cb.setStyleSheet("""
                     QCheckBox {
-                        color: #aaaaaa;
+                        color: @muted_foreground;
                         font-size: 12px;
                         spacing: 6px;
                     }
                     QCheckBox:hover {
-                        color: #e0e0e0;
+                        color: @foreground;
                     }
                     QCheckBox::indicator {
                         width: 12px;
                         height: 12px;
-                        border: 1px solid #333;
-                        background-color: #111;
+                        border: 1px solid @disabled;
+                        background-color: @card;
                     }
                     QCheckBox::indicator:checked {
-                        background-color: #00ff99;
-                        border: 1px solid #00ff99;
+                        background-color: @primary;
+                        border: 1px solid @foreground;
                     }
             """)
                 self._scan_checks[flag] = cb
@@ -888,38 +864,38 @@ class MainWindow(QMainWindow):
 
         sep = QWidget()
         sep.setFixedHeight(1)
-        sep.setStyleSheet("background-color: #1a1a1a;")
+        sep.setStyleSheet("background-color: @border;")
         layout.addWidget(sep)
         layout.addSpacing(4)
 
         custom_label = QLabel("CUSTOM FLAGS")
-        custom_label.setStyleSheet("color: #00ff99; font-size: 11px; letter-spacing: 2px;")
+        custom_label.setStyleSheet("color: @foreground; font-size: 11px; letter-spacing: 2px;")
         layout.addWidget(custom_label)
 
         self.custom_flags = QLineEdit()
         self.custom_flags.setPlaceholderText("-p 80,443 --script http-title")
         self.custom_flags.setStyleSheet("""
                 QLineEdit {
-                    background-color: #111111;
-                    color: #e0e0e0;
-                    border: 1px solid #1a1a1a;
+                    background-color: @card;
+                    color: @foreground;
+                    border: 1px solid @border;
                     padding: 6px;
-                    font-family: 'JetBrains Mono', monospace;
+                    font-family: 'Geist Mono', 'JetBrains Mono', monospace;
                     font-size: 11px;
                 }
                 QLineEdit:focus {
-                    border: 1px solid #00ff99;
+                    border: 1px solid @foreground;
                 }
         """)
         layout.addWidget(self.custom_flags)
         layout.addSpacing(12)
 
-        self.btn_run_scan = QPushButton("[ RUN SCAN ]")
+        self.btn_run_scan = QPushButton("Run scan")
         self.btn_run_scan.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_run_scan.clicked.connect(self._run_nmap_scan)
         layout.addWidget(self.btn_run_scan)
 
-        self.btn_export_scan = QPushButton("[ EXPORT SCAN ]")
+        self.btn_export_scan = QPushButton("Export scan")
         self.btn_export_scan.setStyleSheet("QPushButton:pressed {font-size: 12px;}")
         self.btn_export_scan.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_export_scan.setDisabled(True)
@@ -953,11 +929,11 @@ class MainWindow(QMainWindow):
 
         self.scan_cmd_label = QLabel("// no active scan.")
         self.scan_cmd_label.setStyleSheet("""
-                background-color: #080808;
-                color: #444444;
+                background-color: @background;
+                color: @faint;
                 font-size: 11px;
                 padding: 8px 12px;
-                border-bottom: 1px solid #1a1a1a;
+                border-bottom: 1px solid @border;
         """)
         layout.addWidget(self.scan_cmd_label)
 
@@ -965,10 +941,10 @@ class MainWindow(QMainWindow):
         self.scan_output.setReadOnly(True)
         self.scan_output.setStyleSheet("""
                 QTextEdit {
-                    background-color: #0a0a0a;
-                    color: #00ff99;
+                    background-color: @background;
+                    color: @foreground;
                     border: none;
-                    font-family: 'JetBrains Mono', monospace;
+                    font-family: 'Geist Mono', 'JetBrains Mono', monospace;
                     font-size: 12px;
                     padding: 12px;
                 }
@@ -996,16 +972,16 @@ class MainWindow(QMainWindow):
 
         self.scan_cmd_label.setText("// " + " ".join(cmd))
         self.scan_cmd_label.setStyleSheet("""
-                background-color: #080808;
-                color: #00ff99;
+                background-color: @background;
+                color: @foreground;
                 font-size: 11px;
                 padding: 8px 12px;
-                border-bottom: 1px solid #1a1a1a;
+                border-bottom: 1px solid @border;
         """)
         self.scan_output.clear()
         self.scan_output.append(f"// {''.join(cmd)}\n")
 
-        self.btn_run_scan.setText("[ STOP ]")
+        self.btn_run_scan.setText("Stop")
         self.btn_run_scan.clicked.disconnect()
         self.btn_run_scan.clicked.connect(self._stop_nmap_scan)
 
@@ -1020,14 +996,14 @@ class MainWindow(QMainWindow):
             self.action_worker.terminate()
         self.scan_output.append("\n// Interrupted.")
         self.btn_export_scan.setDisabled(True)
-        self.btn_run_scan.setText("[ RUN SCAN ]")
+        self.btn_run_scan.setText("Run scan")
         self.btn_run_scan.clicked.disconnect()
         self.btn_run_scan.clicked.connect(self._run_nmap_scan)
 
     def _on_nmap_finished(self):
         self.scan_output.append("\n// Done.")
         self.btn_export_scan.setDisabled(False)
-        self.btn_run_scan.setText("[ RUN SCAN ]")
+        self.btn_run_scan.setText("Run scan")
         self.btn_run_scan.clicked.disconnect()
         self.btn_run_scan.clicked.connect(self._run_nmap_scan)
 
@@ -1039,12 +1015,12 @@ class MainWindow(QMainWindow):
 
         header = QWidget()
         header.setFixedHeight(36)
-        header.setStyleSheet("background-color: #080808; border-bottom: 1px solid #1a1a1a;")
+        header.setStyleSheet("background-color: @background; border-bottom: 1px solid @border;")
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(12,0,12,0)
 
         header_label = QLabel("// network topology graph")
-        header_label.setStyleSheet("color: #444444; font-size: 11px; padding-right: 10px; padding-left: 10px;")
+        header_label.setStyleSheet("color: @faint; font-size: 11px; padding-right: 10px; padding-left: 10px;")
         header_layout.addWidget(header_label)
         header_layout.addSpacing(10)
 
@@ -1056,22 +1032,22 @@ class MainWindow(QMainWindow):
         self.btn_export_graph.setFixedWidth(120)
         self.btn_export_graph.setStyleSheet("""
                 QComboBox {
-                    background-color: #111111;
-                    color: #aaaaaa;
-                    border: 1px solid #222222;
+                    background-color: @card;
+                    color: @muted_foreground;
+                    border: 1px solid @border;
                     padding: 2px 8px;
                     font-size: 11px;
                 }
                 QComboBox:hover {
-                    border-color: #00ff99;
-                    color: #00ff99;
+                    border-color: @foreground;
+                    color: @foreground;
                 }
                 QComboBox QAbstractItemView {
-                    background-color: #111111;
-                    color: #aaaaaa;
-                    selection-background-color: #00ff22;
-                    selection-color: #00ff99;
-                    border: 1px solid #1a1a1a;
+                    background-color: @card;
+                    color: @muted_foreground;
+                    selection-background-color: @accent;
+                    selection-color: @foreground;
+                    border: 1px solid @border;
                 }
         """)
         self.btn_export_graph.currentIndexChanged.connect(self._export_graph)
@@ -1087,23 +1063,23 @@ class MainWindow(QMainWindow):
         self.live_interval.setDisabled(True)
         self.live_interval.setStyleSheet("""
             QComboBox {
-                background-color: #111111;
-                color: #555555;
-                border: 1px solid #1a1a1a;
+                background-color: @card;
+                color: @subtle;
+                border: 1px solid @border;
                 padding: 2px 6px;
                 font-size: 10px;
             }
             QComboBox QAbstractItemView {
-                background-color: #111111;
-                color: #aaaaaa;
-                selection-background-color: #00ff9922;
-                selection-color: #00ff99;
+                background-color: @card;
+                color: @muted_foreground;
+                selection-background-color: @accent;
+                selection-color: @foreground;
             }
         """)
         header_layout.addWidget(self.live_interval)
         header_layout.addSpacing(10)
 
-        self.btn_live = QPushButton("[ LIVE ]")
+        self.btn_live = QPushButton("Live")
         self.btn_live.setFixedWidth(80)
         self.btn_live.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_live.setCheckable(True)
@@ -1111,20 +1087,20 @@ class MainWindow(QMainWindow):
         self.btn_live.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
-                color: #444444;
-                border: 1px solid #333333;
+                color: @faint;
+                border: 1px solid @disabled;
                 padding: 4px 10px;
                 font-size: 10px;
                 font-weight: bold;
             }
             QPushButton:checked {
-                background-color: #003322;
-                color: #00ff99;
-                border: 1px solid #00ff99;
+                background-color: @accent;
+                color: @foreground;
+                border: 1px solid @foreground;
             }
             QPushButton:hover {
-                color: #00ff99;
-                border-color: #00ff99;
+                color: @foreground;
+                border-color: @foreground;
             }
             QPushButton:focus {
                 outline: 0;
@@ -1134,7 +1110,7 @@ class MainWindow(QMainWindow):
 
         header_layout.addSpacing(10)
 
-        self.btn_monitor = QPushButton("[ CONTINUOUS ]")
+        self.btn_monitor = QPushButton("Continuous")
         self.btn_monitor.setFixedWidth(110)
         self.btn_monitor.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_monitor.setCheckable(True)
@@ -1142,20 +1118,20 @@ class MainWindow(QMainWindow):
         self.btn_monitor.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
-                color: #444444;
-                border: 1px solid #333333;
+                color: @faint;
+                border: 1px solid @disabled;
                 padding: 4px 10px;
                 font-size: 10px;
                 font-weight: bold;
             }
             QPushButton:checked {
-                background-color: #330022;
-                color: #ff00aa;
-                border: 1px solid #ff00aa;
+                background-color: @accent;
+                color: @success;
+                border: 1px solid @success;
             }
             QPushButton:hover {
-                color: #ff00aa;
-                border-color: #ff00aa;
+                color: @success;
+                border-color: @success;
             }
             QPushButton:focus {
                 outline: 0;
@@ -1166,7 +1142,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(header)
 
         self.graph_view = QWebEngineView()
-        self.graph_view.setStyleSheet("background-color: #0d0d0d;")
+        self.graph_view.setStyleSheet("background-color: @background;")
         self.graph_ready = False
 
         html_path = os.path.join(
@@ -1289,6 +1265,7 @@ class MainWindow(QMainWindow):
 
     def _on_graph_loaded(self, ok):
         self.graph_ready = True
+        self.graph_view.page().runJavaScript(f"setTheme('{current_theme()}')")
         if hasattr(self, '_pending_graph_data'):
             self._update_graph(self._pending_graph_data)
 
@@ -1323,13 +1300,13 @@ class MainWindow(QMainWindow):
 
         left = QWidget()
         left.setFixedWidth(200)
-        left.setStyleSheet("background-color: #080808; border-right: 1px solid #1a1a1a;")
+        left.setStyleSheet("background-color: @background; border-right: 1px solid @border;")
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(8, 8, 8, 8)
         left_layout.setSpacing(4)
 
         dev_label = QLabel("DEVICES")
-        dev_label.setStyleSheet("color: #444; font-size: 10px; letter-spacing: 2px;")
+        dev_label.setStyleSheet("color: @faint; font-size: 10px; letter-spacing: 2px;")
         left_layout.addWidget(dev_label)
 
         self.ta_device_list = QTableWidget()
@@ -1345,17 +1322,17 @@ class MainWindow(QMainWindow):
         self.ta_device_list.itemClicked.connect(self._ta_filter_by_device)
         left_layout.addWidget(self.ta_device_list, stretch=1)
 
-        btn_clear_filter = QPushButton("[ SHOW ALL ]")
+        btn_clear_filter = QPushButton("Show all")
         btn_clear_filter.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         btn_clear_filter.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
-                color: #555;
-                border: 1px solid #222;
+                color: @subtle;
+                border: 1px solid @border;
                 padding: 3px;
                 font-size: 9px;
             }
-            QPushButton:hover { color: #aaa; border-color: #555; }
+            QPushButton:hover { color: @muted_foreground; border-color: @subtle; }
         """)
         btn_clear_filter.clicked.connect(lambda: self._ta_apply_filter(""))
         left_layout.addWidget(btn_clear_filter)
@@ -1369,35 +1346,35 @@ class MainWindow(QMainWindow):
 
         header = QWidget()
         header.setFixedHeight(36)
-        header.setStyleSheet("background-color: #080808; border-bottom: 1px solid #1a1a1a;")
+        header.setStyleSheet("background-color: @background; border-bottom: 1px solid @border;")
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(12, 0, 12, 0)
 
         header_label = QLabel("// traffic analyzer")
-        header_label.setStyleSheet("color: #444444; font-size: 11px;")
+        header_label.setStyleSheet("color: @faint; font-size: 11px;")
         header_layout.addWidget(header_label)
         header_layout.addStretch()
 
-        self.btn_start_capture = QPushButton("[ START ]")
+        self.btn_start_capture = QPushButton("Start")
         self.btn_start_capture.setFixedWidth(80)
         self.btn_start_capture.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_start_capture.clicked.connect(self._ta_start)
         self.btn_start_capture.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
-                color: #00ccff;
-                border: 1px solid #00ccff;
+                color: @info;
+                border: 1px solid @info;
                 padding: 4px 10px;
                 font-size: 10px;
                 font-weight: bold;
             }
-            QPushButton:hover { background-color: #001a33; }
-            QPushButton:disabled { color: #333; border-color: #222; }
+            QPushButton:hover { background-color: @info_bg; }
+            QPushButton:disabled { color: @disabled; border-color: @border; }
         """)
         header_layout.addWidget(self.btn_start_capture)
         header_layout.addSpacing(6)
 
-        self.btn_stop_capture = QPushButton("[ STOP ]")
+        self.btn_stop_capture = QPushButton("Stop")
         self.btn_stop_capture.setFixedWidth(80)
         self.btn_stop_capture.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_stop_capture.setEnabled(False)
@@ -1405,37 +1382,37 @@ class MainWindow(QMainWindow):
         self.btn_stop_capture.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
-                color: #ff4444;
-                border: 1px solid #ff444444;
+                color: @destructive;
+                border: 1px solid @destructive;
                 padding: 4px 10px;
                 font-size: 10px;
                 font-weight: bold;
             }
-            QPushButton:hover { background-color: #330000; border-color: #ff4444; }
-            QPushButton:disabled { color: #333; border-color: #222; }
+            QPushButton:hover { background-color: @danger_bg; border-color: @destructive; }
+            QPushButton:disabled { color: @disabled; border-color: @border; }
         """)
         header_layout.addWidget(self.btn_stop_capture)
         header_layout.addSpacing(6)
 
-        self.btn_clear_capture = QPushButton("[ CLEAR ]")
+        self.btn_clear_capture = QPushButton("Clear")
         self.btn_clear_capture.setFixedWidth(80)
         self.btn_clear_capture.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_clear_capture.clicked.connect(self._ta_clear)
         self.btn_clear_capture.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
-                color: #666666;
-                border: 1px solid #333333;
+                color: @subtle;
+                border: 1px solid @disabled;
                 padding: 4px 10px;
                 font-size: 10px;
                 font-weight: bold;
             }
-            QPushButton:hover { color: #aaaaaa; border-color: #666666; }
+            QPushButton:hover { color: @muted_foreground; border-color: @subtle; }
         """)
         header_layout.addWidget(self.btn_clear_capture)
         header_layout.addSpacing(6)
 
-        self.btn_ta_export = QPushButton("[ EXPORT CSV ]")
+        self.btn_ta_export = QPushButton("Export csv")
         self.btn_ta_export.setFixedWidth(120)
         self.btn_ta_export.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_ta_export.setEnabled(False)
@@ -1443,26 +1420,26 @@ class MainWindow(QMainWindow):
         self.btn_ta_export.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
-                color: #00ff99;
-                border: 1px solid #00ff99;
+                color: @foreground;
+                border: 1px solid @foreground;
                 padding: 4px 10px;
                 font-size: 10px;
                 font-weight: bold;
             }
-            QPushButton:hover { background-color: #001a0d; }
-            QPushButton:disabled { color: #333; border-color: #222; }
+            QPushButton:hover { background-color: @card; }
+            QPushButton:disabled { color: @disabled; border-color: @border; }
         """)
         header_layout.addWidget(self.btn_ta_export)
         right_layout.addWidget(header)
 
         filter_bar = QWidget()
         filter_bar.setFixedHeight(28)
-        filter_bar.setStyleSheet("background-color: #0a0a0a; border-bottom: 1px solid #111;")
+        filter_bar.setStyleSheet("background-color: @background; border-bottom: 1px solid @card;")
         filter_layout = QHBoxLayout(filter_bar)
         filter_layout.setContentsMargins(12, 0, 12, 0)
 
         filter_label = QLabel("FILTER:")
-        filter_label.setStyleSheet("color: #444; font-size: 10px;")
+        filter_label.setStyleSheet("color: @faint; font-size: 10px;")
         filter_layout.addWidget(filter_label)
         filter_layout.addSpacing(8)
 
@@ -1470,14 +1447,14 @@ class MainWindow(QMainWindow):
         self.ta_filter.setPlaceholderText("IP, protocol, port or hostname...")
         self.ta_filter.setStyleSheet("""
             QLineEdit {
-                background-color: #0d0d0d;
-                color: #aaaaaa;
-                border: 1px solid #1a1a1a;
+                background-color: @background;
+                color: @muted_foreground;
+                border: 1px solid @border;
                 padding: 2px 8px;
                 font-size: 11px;
-                font-family: 'JetBrains Mono', monospace;
+                font-family: 'Geist Mono', 'JetBrains Mono', monospace;
             }
-            QLineEdit:focus { border-color: #00ff99; }
+            QLineEdit:focus { border-color: @foreground; }
         """)
         self.ta_filter.textChanged.connect(self._ta_apply_filter)
         filter_layout.addWidget(self.ta_filter)
@@ -1500,17 +1477,17 @@ class MainWindow(QMainWindow):
         self.ta_table.itemDoubleClicked.connect(self._ta_send_to_scan)
         self.ta_table.setAlternatingRowColors(True)
         self.ta_table.setStyleSheet("""
-            QTableWidget { alternate-background-color: #0f0f0f; }
+            QTableWidget { alternate-background-color: @card; }
         """)
         right_layout.addWidget(self.ta_table, stretch=1)
 
-        self.ta_status = QLabel("// ready — press [ START ] to begin capture")
+        self.ta_status = QLabel("// ready — press Start to begin capture")
         self.ta_status.setStyleSheet("""
-            background-color: #080808;
-            color: #333333;
+            background-color: @background;
+            color: @disabled;
             font-size: 10px;
             padding: 4px 12px;
-            border-top: 1px solid #1a1a1a;
+            border-top: 1px solid @border;
         """)
         right_layout.addWidget(self.ta_status)
         layout.addWidget(right, stretch=1)
@@ -1539,11 +1516,11 @@ class MainWindow(QMainWindow):
         self.btn_stop_capture.setEnabled(True)
         self.ta_status.setText(f"// capturing on {iface['name']}...")
         self.ta_status.setStyleSheet("""
-            background-color: #080808;
-            color: #00ccff;
+            background-color: @background;
+            color: @info;
             font-size: 10px;
             padding: 4px 12px;
-            border-top: 1px solid #1a1a1a;
+            border-top: 1px solid @border;
         """)
 
         self.ta_worker = TrafficWorker(iface["name"])
@@ -1557,11 +1534,11 @@ class MainWindow(QMainWindow):
         self.btn_start_capture.setEnabled(True)
         self.btn_stop_capture.setEnabled(False)
         self.ta_status.setStyleSheet("""
-            background-color: #080808;
-            color: #333333;
+            background-color: @background;
+            color: @disabled;
             font-size: 10px;
             padding: 4px 12px;
-            border-top: 1px solid #1a1a1a;
+            border-top: 1px solid @border;
         """)
 
     def _ta_clear(self):
@@ -1577,7 +1554,7 @@ class MainWindow(QMainWindow):
         self.ta_table.setRowCount(0)
         self.ta_device_list.setRowCount(0)
         self.btn_ta_export.setEnabled(False)
-        self.ta_status.setText("// cleared — press [ START ] to begin capture")
+        self.ta_status.setText("// cleared — press Start to begin capture")
 
     def _ta_on_packet(self, pkt: dict):
         if not hasattr(self, '_ta_packets'):
@@ -1632,12 +1609,12 @@ class MainWindow(QMainWindow):
 
     def _ta_add_row(self, pkt: dict):
         proto_colors = {
-            "TCP":  "#1a1a2e",
-            "UDP":  "#1a2e1a",
-            "ICMP": "#2e1a1a",
-            "OTHER": "#111111",
+            "TCP":  tc("card"),
+            "UDP":  tc("udp_bg"),
+            "ICMP": tc("icmp_bg"),
+            "OTHER": tc("card"),
         }
-        bg = QColor(proto_colors.get(pkt["proto"], "#111111"))
+        bg = QColor(proto_colors.get(pkt["proto"], tc("card")))
 
         row = self.ta_table.rowCount()
         self.ta_table.insertRow(row)
@@ -1656,8 +1633,8 @@ class MainWindow(QMainWindow):
             item = QTableWidgetItem(text)
             item.setBackground(bg)
             if col == 4:
-                colors = {"TCP": "#4488ff", "UDP": "#44cc88", "ICMP": "#ff8844", "OTHER": "#888888"}
-                item.setForeground(QColor(colors.get(pkt["proto"], "#888888")))
+                colors = {"TCP": tc("link"), "UDP": tc("success"), "ICMP": tc("orange"), "OTHER": tc("muted_foreground")}
+                item.setForeground(QColor(colors.get(pkt["proto"], tc("muted_foreground"))))
             self.ta_table.setItem(row, col, item)
 
         self.ta_table.scrollToBottom()
@@ -1746,18 +1723,18 @@ class MainWindow(QMainWindow):
 
     def _build_detail_panel(self):
         self.detail_panel = QWidget()
-        self.detail_panel.setStyleSheet("background-color: #0a0a0a; border-left: 1px solid #1a1a1a;")
+        self.detail_panel.setStyleSheet("background-color: @background; border-left: 1px solid @border;")
         layout = QVBoxLayout(self.detail_panel)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(8)
 
         title = QLabel("DEVICE INFO")
-        title.setStyleSheet("color: #00ff99; font-size: 11px; letter-spacing: 2px;")
+        title.setStyleSheet("color: @foreground; font-size: 11px; letter-spacing: 2px;")
         layout.addWidget(title)
 
         sep = QWidget()
         sep.setFixedHeight(1)
-        sep.setStyleSheet("background-color: #1a1a1a;")
+        sep.setStyleSheet("background-color: @border;")
         layout.addWidget(sep)
         layout.addSpacing(8)
 
@@ -1768,7 +1745,7 @@ class MainWindow(QMainWindow):
 
         for label in [self.detail_ip, self.detail_mac,
                       self.detail_hostname, self.detail_vendor]:
-            label.setStyleSheet("color: #cccccc; font-size: 12px;")
+            label.setStyleSheet("color: @soft; font-size: 12px;")
             label.setWordWrap(True)
             layout.addWidget(label)
 
@@ -1776,18 +1753,18 @@ class MainWindow(QMainWindow):
 
         sep2 = QWidget()
         sep2.setFixedHeight(1)
-        sep2.setStyleSheet("background-color: #1a1a1a;")
+        sep2.setStyleSheet("background-color: @border;")
         layout.addWidget(sep2)
         layout.addSpacing(8)
 
         actions_label = QLabel("ACTIONS")
-        actions_label.setStyleSheet("color: #00ff99; font-size: 11px; letter-spacing: 2px;")
+        actions_label.setStyleSheet("color: @foreground; font-size: 11px; letter-spacing: 2px;")
         layout.addWidget(actions_label)
         layout.addSpacing(4)
 
-        self.btn_ping      = QPushButton("[ PING ]")
-        self.btn_portscan  = QPushButton("[ PORT SCAN ]")
-        self.btn_traceroute = QPushButton("[ TRACEROUTE ]")
+        self.btn_ping      = QPushButton("Ping")
+        self.btn_portscan  = QPushButton("Port scan")
+        self.btn_traceroute = QPushButton("Traceroute")
 
         self.btn_ping.clicked.connect(self._run_ping)
         self.btn_traceroute.clicked.connect(self._run_traceroute)
@@ -1797,10 +1774,10 @@ class MainWindow(QMainWindow):
         self.output_box.setReadOnly(True)
         self.output_box.setStyleSheet("""
             QTextEdit {
-                background-color: #0a0a0a;
-                color: #00ff99;
-                border: 1px solid #1a1a1a;
-                font-family: 'JetBrains Mono', monospace;
+                background-color: @background;
+                color: @foreground;
+                border: 1px solid @border;
+                font-family: 'Geist Mono', 'JetBrains Mono', monospace;
                 font-size: 11px;
                 padding: 8px;
             }
@@ -1836,8 +1813,8 @@ class MainWindow(QMainWindow):
             btn.setStyleSheet("""
                 QPushButton {
 
-                    color: #00ff99;
-                    border: 1px solid #00ff99;
+                    color: @foreground;
+                    border: 1px solid @foreground;
                     padding: 6px 18px;
                     font-weight: bold;
                     letter-spacing: 1px;
@@ -2083,7 +2060,7 @@ class MainWindow(QMainWindow):
         self.output_box.clear()
         self.output_box.append(f"// traceroute {ip}\n")
 
-        self.btn_traceroute.setText("[ STOP ]")
+        self.btn_traceroute.setText("Stop")
         self.btn_traceroute.clicked.disconnect()
         self.btn_traceroute.clicked.connect(self._stop_action)
 
@@ -2102,13 +2079,13 @@ class MainWindow(QMainWindow):
             self.action_worker.finished.disconnect()
             self.action_worker.terminate()
         self.output_box.append("\n// interrupted.")
-        self.btn_traceroute.setText("[ TRACEROUTE ]")
+        self.btn_traceroute.setText("Traceroute")
         self.btn_traceroute.clicked.disconnect()
         self.btn_traceroute.clicked.connect(self._run_traceroute)
 
     def _on_action_finished(self):
         self.output_box.append("\n// done.")
-        self.btn_traceroute.setText("[ TRACEROUTE ]")
+        self.btn_traceroute.setText("Traceroute")
         self.btn_traceroute.clicked.disconnect()
         self.btn_traceroute.clicked.connect(self._run_traceroute)
 
@@ -2121,36 +2098,36 @@ class MainWindow(QMainWindow):
 
         left = QWidget()
         left.setFixedWidth(240)
-        left.setStyleSheet("background-color: #080808; border-right: 1px solid #1a1a1a;")
+        left.setStyleSheet("background-color: @background; border-right: 1px solid @border;")
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(10, 10, 10, 10)
         left_layout.setSpacing(6)
 
         as_label = QLabel("TARGET")
-        as_label.setStyleSheet("color: #00ff99; font-size: 11px; letter-spacing: 2px;")
+        as_label.setStyleSheet("color: @foreground; font-size: 11px; letter-spacing: 2px;")
         left_layout.addWidget(as_label)
 
         self.as_target = QLineEdit()
         self.as_target.setPlaceholderText("192.168.1.1")
         self.as_target.setStyleSheet("""
             QLineEdit {
-                background-color: #111111;
-                color: #e0e0e0;
-                border: 1px solid #1a1a1a;
+                background-color: @card;
+                color: @foreground;
+                border: 1px solid @border;
                 padding: 6px;
-                font-family: 'JetBrains Mono', monospace;
+                font-family: 'Geist Mono', 'JetBrains Mono', monospace;
                 font-size: 11px;
             }
-            QLineEdit:focus { border-color: #00ff99; }
+            QLineEdit:focus { border-color: @foreground; }
         """)
         left_layout.addWidget(self.as_target)
 
-        self.as_scan_btn = QPushButton("[ ANALYZE ]")
+        self.as_scan_btn = QPushButton("Analyze")
         self.as_scan_btn.setDisabled(True)
         self.as_scan_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.as_scan_btn.setStyleSheet("""
-            QPushButton { border: 1px solid #00ff99 !important; }
-            QPushButton:hover { background-color: #001a0d; color: #00ff99; }
+            QPushButton { border: 1px solid @foreground !important; }
+            QPushButton:hover { background-color: @card; color: @foreground; }
             QPushButton:pressed { font-size: 12px; }
         """)
         self.as_scan_btn.clicked.connect(self._as_start_scan)
@@ -2162,54 +2139,54 @@ class MainWindow(QMainWindow):
             if not text:
                 self.as_target.setStyleSheet("""
                     QLineEdit {
-                        background-color: #111111;
-                        color: #e0e0e0;
-                        border: 1px solid #1a1a1a;
+                        background-color: @card;
+                        color: @foreground;
+                        border: 1px solid @border;
                         padding: 6px;
-                        font-family: 'JetBrains Mono', monospace;
+                        font-family: 'Geist Mono', 'JetBrains Mono', monospace;
                         font-size: 11px;
                     }
-                    QLineEdit:focus { border-color: #00ff99; }
+                    QLineEdit:focus { border-color: @foreground; }
                 """)
             elif valid:
                 self.as_target.setStyleSheet("""
                     QLineEdit {
-                        background-color: #111111;
-                        color: #e0e0e0;
-                        border: 1px solid #00ff99;
+                        background-color: @card;
+                        color: @foreground;
+                        border: 1px solid @foreground;
                         padding: 6px;
-                        font-family: 'JetBrains Mono', monospace;
+                        font-family: 'Geist Mono', 'JetBrains Mono', monospace;
                         font-size: 11px;
                     }
                 """)
             else:
                 self.as_target.setStyleSheet("""
                     QLineEdit {
-                        background-color: #111111;
-                        color: #ff4444;
-                        border: 1px solid #ff4444;
+                        background-color: @card;
+                        color: @destructive;
+                        border: 1px solid @destructive;
                         padding: 6px;
-                        font-family: 'JetBrains Mono', monospace;
+                        font-family: 'Geist Mono', 'JetBrains Mono', monospace;
                         font-size: 11px;
                     }
                 """)
 
         self.as_target.textChanged.connect(_on_as_target_changed)
 
-        self.as_export_btn = QPushButton("[ EXPORT CSV ]")
+        self.as_export_btn = QPushButton("Export csv")
         self.as_export_btn.setDisabled(True)
         self.as_export_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.as_export_btn.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
-                color: #00ff99;
-                border: 1px solid #00ff99;
+                color: @foreground;
+                border: 1px solid @foreground;
                 padding: 6px 18px;
                 font-weight: bold;
                 letter-spacing: 1px;
             }
-            QPushButton:hover { background-color: #001a0d; }
-            QPushButton:disabled { color: #333; border-color: #222; }
+            QPushButton:hover { background-color: @card; }
+            QPushButton:disabled { color: @disabled; border-color: @border; }
             QPushButton:pressed { font-size: 12px; }
         """)
         self.as_export_btn.clicked.connect(self._as_export_csv)
@@ -2224,18 +2201,18 @@ class MainWindow(QMainWindow):
         self.as_progress_bar.setVisible(False)
         self.as_progress_bar.setStyleSheet("""
             QProgressBar {
-                background-color: #111111;
-                border: 1px solid #1a1a1a;
+                background-color: @card;
+                border: 1px solid @border;
                 border-radius: 2px;
                 text-align: center;
-                color: #00ff99;
+                color: @foreground;
                 font-size: 9px;
-                font-family: 'JetBrains Mono', monospace;
+                font-family: 'Geist Mono', 'JetBrains Mono', monospace;
             }
             QProgressBar::chunk {
                 background-color: qlineargradient(
                     x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #003322, stop:1 #00ff99
+                    stop:0 @secondary, stop:1 @primary
                 );
                 border-radius: 2px;
             }
@@ -2244,11 +2221,11 @@ class MainWindow(QMainWindow):
 
         sep = QWidget()
         sep.setFixedHeight(1)
-        sep.setStyleSheet("background-color: #1a1a1a; margin-top: 4px; margin-bottom: 4px;")
+        sep.setStyleSheet("background-color: @border; margin-top: 4px; margin-bottom: 4px;")
         left_layout.addWidget(sep)
 
         history_label = QLabel("HISTORY")
-        history_label.setStyleSheet("color: #444444; font-size: 10px; letter-spacing: 2px;")
+        history_label.setStyleSheet("color: @faint; font-size: 10px; letter-spacing: 2px;")
         left_layout.addWidget(history_label)
 
         self.as_history = QTableWidget()
@@ -2263,8 +2240,8 @@ class MainWindow(QMainWindow):
         self.as_history.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.as_history.itemClicked.connect(self._as_load_from_history)
         self.as_history.setStyleSheet("""
-            QTableWidget { background-color: #080808; border: none; }
-            QTableWidget::item:selected { color: #00ff99; }
+            QTableWidget { background-color: @background; border: none; }
+            QTableWidget::item:selected { color: @foreground; }
         """)
         left_layout.addWidget(self.as_history, stretch=1)
 
@@ -2279,16 +2256,16 @@ class MainWindow(QMainWindow):
         self.as_header = QLabel("// attack surface — select a target")
         self.as_header.setFixedHeight(36)
         self.as_header.setStyleSheet("""
-            background-color: #080808;
-            color: #444444;
+            background-color: @background;
+            color: @faint;
             font-size: 11px;
             padding: 0px 12px;
-            border-bottom: 1px solid #1a1a1a;
+            border-bottom: 1px solid @border;
         """)
         right_layout.addWidget(self.as_header)
 
         splitter = QSplitter(Qt.Orientation.Vertical)
-        splitter.setStyleSheet("QSplitter::handle { background-color: #1a1a1a; }")
+        splitter.setStyleSheet("QSplitter::handle { background-color: @border; }")
 
         ports_container = QWidget()
         ports_layout = QVBoxLayout(ports_container)
@@ -2297,7 +2274,7 @@ class MainWindow(QMainWindow):
 
         ports_label = QLabel("  OPEN PORTS")
         ports_label.setFixedHeight(24)
-        ports_label.setStyleSheet("background-color: #0a0a0a; color: #555555; font-size: 10px; letter-spacing: 2px; border-bottom: 1px solid #111;")
+        ports_label.setStyleSheet("background-color: @background; color: @subtle; font-size: 10px; letter-spacing: 2px; border-bottom: 1px solid @card;")
         ports_layout.addWidget(ports_label)
 
         self.as_ports_table = QTableWidget()
@@ -2326,7 +2303,7 @@ class MainWindow(QMainWindow):
 
         cve_label = QLabel("  VULNERABILITIES / CVE")
         cve_label.setFixedHeight(24)
-        cve_label.setStyleSheet("background-color: #0a0a0a; color: #555555; font-size: 10px; letter-spacing: 2px; border-bottom: 1px solid #111; border-top: 1px solid #111;")
+        cve_label.setStyleSheet("background-color: @background; color: @subtle; font-size: 10px; letter-spacing: 2px; border-bottom: 1px solid @card; border-top: 1px solid @card;")
         cve_layout.addWidget(cve_label)
 
         self.as_cve_table = QTableWidget()
@@ -2354,11 +2331,11 @@ class MainWindow(QMainWindow):
 
         self.as_status = QLabel("// ready")
         self.as_status.setStyleSheet("""
-            background-color: #080808;
-            color: #333333;
+            background-color: @background;
+            color: @disabled;
             font-size: 10px;
             padding: 4px 12px;
-            border-top: 1px solid #1a1a1a;
+            border-top: 1px solid @border;
         """)
         right_layout.addWidget(self.as_status)
         layout.addWidget(right, stretch=1)
@@ -2410,11 +2387,11 @@ class MainWindow(QMainWindow):
         if not target or not is_valid_target(target):
             self.as_status.setText("// error: invalid target — use a valid IP, CIDR or hostname")
             self.as_status.setStyleSheet("""
-                background-color: #080808;
-                color: #ff4444;
+                background-color: @background;
+                color: @destructive;
                 font-size: 10px;
                 padding: 4px 12px;
-                border-top: 1px solid #1a1a1a;
+                border-top: 1px solid @border;
             """)
             return
         self.scanning = True
@@ -2425,11 +2402,11 @@ class MainWindow(QMainWindow):
         self.as_cve_table.setRowCount(0)
         self.as_status.setText(f"// scanning {target}...")
         self.as_status.setStyleSheet("""
-            background-color: #080808;
-            color: #00ff99;
+            background-color: @background;
+            color: @foreground;
             font-size: 10px;
             padding: 4px 12px;
-            border-top: 1px solid #1a1a1a;
+            border-top: 1px solid @border;
         """)
         self.as_progress_bar.setValue(0)
         self.as_progress_bar.setVisible(True)
@@ -2450,7 +2427,7 @@ class MainWindow(QMainWindow):
         self.as_worker.start()
 
     def _as_add_port_realtime(self, port: dict):
-        risk_colors = {"CRITICAL":"#ff0000","HIGH": "#ff4444", "MEDIUM": "#ff9900", "LOW": "#00ff99"}
+        risk_colors = {"CRITICAL":tc("critical"),"HIGH": tc("destructive"), "MEDIUM": tc("warning"), "LOW": tc("foreground")}
         row = self.as_ports_table.rowCount()
         self.as_ports_table.insertRow(row)
         self.as_ports_table.setItem(row, 0, QTableWidgetItem(port["port"]))
@@ -2458,7 +2435,7 @@ class MainWindow(QMainWindow):
         self.as_ports_table.setItem(row, 2, QTableWidgetItem(port["service"]))
         self.as_ports_table.setItem(row, 3, QTableWidgetItem(port["version"]))
         risk_item = QTableWidgetItem(port["risk"])
-        risk_item.setForeground(QColor(risk_colors.get(port["risk"], "#aaaaaa")))
+        risk_item.setForeground(QColor(risk_colors.get(port["risk"], tc("muted_foreground"))))
         self.as_ports_table.setItem(row, 4, risk_item)
 
     def _as_on_finished(self, result: dict):
@@ -2469,7 +2446,7 @@ class MainWindow(QMainWindow):
         self.scanning = False
         self.as_target.setDisabled(False)
         self.as_scan_btn.setEnabled(True)
-        self.as_scan_btn.setText("[ ANALYZE ]")
+        self.as_scan_btn.setText("Analyze")
 
         QTimer.singleShot(700, lambda: self.as_progress_bar.setVisible(False))
 
@@ -2490,14 +2467,14 @@ class MainWindow(QMainWindow):
             f"// {target}  —  OS: {os_info}  —  {port_count} ports  —  {cve_count} CVE"
         )
         self.as_header.setStyleSheet("""
-            background-color: #080808;
-            color: #00ff99;
+            background-color: @background;
+            color: @foreground;
             font-size: 11px;
             padding: 0px 12px;
-            border-bottom: 1px solid #1a1a1a;
+            border-bottom: 1px solid @border;
         """)
 
-        risk_colors = {"CRITICAL":"#ff2222","HIGH": "#ff4444", "MEDIUM": "#ff9900", "LOW": "#00ff99"}
+        risk_colors = {"CRITICAL":tc("destructive"),"HIGH": tc("destructive"), "MEDIUM": tc("warning"), "LOW": tc("foreground")}
         self.as_ports_table.setRowCount(0)
         for p in result["ports"]:
             row = self.as_ports_table.rowCount()
@@ -2507,7 +2484,7 @@ class MainWindow(QMainWindow):
             self.as_ports_table.setItem(row, 2, QTableWidgetItem(p["service"]))
             self.as_ports_table.setItem(row, 3, QTableWidgetItem(p["version"]))
             risk_item = QTableWidgetItem(p["risk"])
-            risk_item.setForeground(QColor(risk_colors.get(p["risk"], "#aaaaaa")))
+            risk_item.setForeground(QColor(risk_colors.get(p["risk"], tc("muted_foreground"))))
             self.as_ports_table.setItem(row, 4, risk_item)
 
         self.as_cve_table.setRowCount(0)
@@ -2515,19 +2492,19 @@ class MainWindow(QMainWindow):
             row = self.as_cve_table.rowCount()
             self.as_cve_table.insertRow(row)
             cve_item = QTableWidgetItem(c["id"])
-            cve_item.setForeground(QColor("#4488ff"))
+            cve_item.setForeground(QColor(tc("link")))
             cve_item.setData(Qt.ItemDataRole.UserRole, f"https://nvd.nist.gov/vuln/detail/{c['id']}")
             self.as_cve_table.setItem(row,0,cve_item)
             cvss = c["cvss"]
             cvss_item = QTableWidgetItem(str(cvss))
             if cvss >= 9.0:
-                cvss_item.setForeground(QColor("#ff2222"))
+                cvss_item.setForeground(QColor(tc("destructive")))
             elif cvss >= 7.0:
-                cvss_item.setForeground(QColor("#ff6600"))
+                cvss_item.setForeground(QColor(tc("orange")))
             elif cvss >= 4.0:
-                cvss_item.setForeground(QColor("#ffaa00"))
+                cvss_item.setForeground(QColor(tc("warning")))
             else:
-                cvss_item.setForeground(QColor("#888888"))
+                cvss_item.setForeground(QColor(tc("muted_foreground")))
             self.as_cve_table.setItem(row, 1, cvss_item)
             self.as_cve_table.setItem(row, 2, QTableWidgetItem(c["port"]))
             self.as_cve_table.setItem(row, 3, QTableWidgetItem(c["service"]))
@@ -2537,31 +2514,31 @@ class MainWindow(QMainWindow):
             max_cvss = result["cves"][0]["cvss"]
             if max_cvss >= 9.0:
                 risk_summary = "CRITICAL"
-                color = "#ff2222"
+                color = tc("destructive")
             elif max_cvss >= 7.0:
                 risk_summary = "HIGH"
-                color = "#ff6600"
+                color = tc("orange")
             elif max_cvss >= 4.0:
                 risk_summary = "MEDIUM"
-                color = "#ffaa00"
+                color = tc("warning")
             else:
                 risk_summary = "LOW"
-                color = "#00ff99"
+                color = tc("foreground")
         elif result["ports"]:
             high_ports = [p for p in result["ports"] if p["risk"] == "HIGH"]
             risk_summary = "HIGH" if high_ports else "LOW"
-            color = "#ff4444" if high_ports else "#00ff99"
+            color = tc("destructive") if high_ports else tc("foreground")
         else:
             risk_summary = "CLEAN"
-            color = "#00ff99"
+            color = tc("foreground")
 
         self.as_status.setText(f"// scan complete — max risk: {risk_summary}")
         self.as_status.setStyleSheet(f"""
-            background-color: #080808;
+            background-color: @background;
             color: {color};
             font-size: 10px;
             padding: 4px 12px;
-            border-top: 1px solid #1a1a1a;
+            border-top: 1px solid @border;
         """)
 
     def _as_open_cve(self, item):
@@ -2599,11 +2576,11 @@ class MainWindow(QMainWindow):
         if result["cves"]:
             max_cvss = result["cves"][0]["cvss"]
             risk = "CRIT" if max_cvss >= 9 else "HIGH" if max_cvss >= 7 else "MED"
-            color = "#ff2222" if max_cvss >= 9 else "#ff6600" if max_cvss >= 7 else "#ffaa00"
+            color = tc("destructive") if max_cvss >= 9 else tc("orange") if max_cvss >= 7 else tc("warning")
         elif any(p["risk"] == "HIGH" for p in result["ports"]):
-            risk, color = "HIGH", "#ff4444"
+            risk, color = "HIGH", tc("destructive")
         else:
-            risk, color = "LOW", "#00ff99"
+            risk, color = "LOW", tc("foreground")
 
         risk_item = QTableWidgetItem(risk)
         risk_item.setForeground(QColor(color))

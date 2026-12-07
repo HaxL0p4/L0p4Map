@@ -3,108 +3,66 @@
 <head>
   <meta charset="utf-8">
 <style>
+  :root {
+    --bg:#09090b; --card:#18181b; --border:#27272a; --fg:#fafafa;
+    --muted:#a1a1aa; --subtle:#71717a; --faint:#52525b; --dim:#3f3f46;
+    --shadow:0 4px 12px rgba(0,0,0,.45);
+  }
+  :root[data-theme="light"] {
+    --bg:#ffffff; --card:#ffffff; --border:#e4e4e7; --fg:#09090b;
+    --muted:#52525b; --subtle:#71717a; --faint:#a1a1aa; --dim:#a1a1aa;
+    --shadow:0 4px 12px rgba(0,0,0,.12);
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background-color: #0d0d0d; overflow: hidden; }
+  body { background-color: var(--bg); overflow: hidden; }
   #graph { width: 100vw; height: 100vh; }
 
   .vis-tooltip {
-    background-color: #111111 !important;
-    border: 1px solid #00ff9944 !important;
-    border-radius: 0 !important;
-    color: #e0e0e0 !important;
-    font-family: 'JetBrains Mono', monospace !important;
+    background-color: var(--card) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 6px !important;
+    color: var(--fg) !important;
+    font-family: 'Geist Mono', 'JetBrains Mono', monospace !important;
     font-size: 11px !important;
     padding: 10px 12px !important;
-    box-shadow: 0 0 12px #00ff9922 !important;
+    box-shadow: var(--shadow) !important;
     max-width: 260px !important;
   }
 
   #legend {
-    position: absolute;
-    bottom: 16px;
-    left: 16px;
-    background: #111111;
-    border: 1px solid #1a1a1a;
-    padding: 10px 14px;
-    font-family: monospace;
-    font-size: 11px;
-    color: #555;
-    z-index: 100;
-    pointer-events: none;
+    position: absolute; bottom: 16px; left: 16px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-family: monospace; font-size: 11px;
+    color: var(--subtle); z-index: 100; pointer-events: none;
   }
-  #legend .item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-  #legend .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: 2px solid;
-    flex-shrink: 0;
-  }
-  #legend .edge-sample {
-    width: 22px;
-    height: 2px;
-    flex-shrink: 0;
-  }
-  #legend .sep {
-    border-top: 1px solid #1a1a1a;
-    margin: 6px 0;
-  }
+  #legend .item { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  #legend .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid; flex-shrink: 0; }
+  #legend .edge-sample { width: 22px; height: 2px; flex-shrink: 0; }
+  #legend .sep { border-top: 1px solid var(--border); margin: 6px 0; }
 
   #counter {
-    position: absolute;
-    top: 10px;
-    right: 16px;
-    font-family: monospace;
-    font-size: 11px;
-    color: #333;
-    pointer-events: none;
+    position: absolute; top: 10px; right: 16px;
+    font-family: monospace; font-size: 11px; color: var(--faint); pointer-events: none;
   }
 
   #topo-panel {
-    position: absolute;
-    top: 10px;
-    left: 16px;
-    background: #0e0e0e;
-    border: 1px solid #1a1a1a;
-    padding: 8px 12px;
-    font-family: monospace;
-    font-size: 10px;
-    color: #444;
-    z-index: 100;
-    pointer-events: none;
-    min-width: 190px;
+    position: absolute; top: 10px; left: 16px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; font-family: monospace; font-size: 10px;
+    color: var(--subtle); z-index: 100; pointer-events: none; min-width: 190px;
   }
-  #topo-panel .tp-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 3px;
-  }
-  #topo-panel .tp-label { color: #333; }
-  #topo-panel .tp-value { color: #00ff9977; text-align: right; font-size: 10px; }
+  #topo-panel .tp-row { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 3px; }
+  #topo-panel .tp-label { color: var(--faint); }
+  #topo-panel .tp-value { color: var(--fg); text-align: right; font-size: 10px; }
 
   #layout-btn {
-    position: absolute;
-    bottom: 16px;
-    right: 16px;
-    background: #111111;
-    border: 1px solid #1a1a1a;
-    color: #444;
-    font-family: monospace;
-    font-size: 10px;
-    padding: 6px 12px;
-    cursor: pointer;
-    z-index: 100;
-    letter-spacing: 1px;
-    user-select: none;
+    position: absolute; bottom: 16px; right: 16px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--subtle); font-family: system-ui, sans-serif; font-size: 11px; font-weight: 500;
+    padding: 6px 12px; cursor: pointer; z-index: 100; user-select: none;
   }
-  #layout-btn:hover { border-color: #00ff9966; color: #00ff9988; }
-  #layout-btn.active { border-color: #00ff9944; color: #00ff9966; }
+  #layout-btn:hover { border-color: var(--faint); color: var(--fg); }
+  #layout-btn.active { border-color: var(--muted); color: var(--fg); }
 </style>
 <link rel="stylesheet" href="vis-network.min.css">
 <script src="vis-network.min.js"></script>
@@ -120,35 +78,26 @@
 </div>
 
 <div id="legend">
-  <div class="item"><div class="dot" style="border-color:#00ff99;background:#003322"></div> Gateway</div>
-  <div class="item"><div class="dot" style="border-color:#00ccff;background:#001a33"></div> Router</div>
-  <div class="item"><div class="dot" style="border-color:#ff9900;background:#332200"></div> Access Point</div>
-  <div class="item"><div class="dot" style="border-color:#00aaff;background:#001a2e"></div> Switch</div>
-  <div class="item"><div class="dot" style="border-color:#5555ff;background:#1a1a2e"></div> PC / Workstation</div>
-  <div class="item"><div class="dot" style="border-color:#aaaaaa;background:#1a1a1a"></div> Apple Device</div>
-  <div class="item"><div class="dot" style="border-color:#ff5599;background:#2e1a2e"></div> Mobile</div>
-  <div class="item"><div class="dot" style="border-color:#cc0000;background:#2e0000"></div> Raspberry Pi</div>
-  <div class="item"><div class="dot" style="border-color:#9900ff;background:#1a0033"></div> Virtual Machine</div>
-  <div class="item"><div class="dot" style="border-color:#444444;background:#1a1a1a"></div> Unknown</div>
-  <div class="item"><div class="dot" style="border-color:#ffcc00;background:#332b00"></div> Embedded service (default creds risk)</div>
+  <div class="item"><div class="dot" data-role="gateway"></div> Gateway</div>
+  <div class="item"><div class="dot" data-role="router"></div> Router</div>
+  <div class="item"><div class="dot" data-role="ap"></div> Access Point</div>
+  <div class="item"><div class="dot" data-role="switch"></div> Switch</div>
+  <div class="item"><div class="dot" data-role="pc"></div> PC / Workstation</div>
+  <div class="item"><div class="dot" data-role="apple"></div> Apple Device</div>
+  <div class="item"><div class="dot" data-role="mobile"></div> Mobile</div>
+  <div class="item"><div class="dot" data-role="raspberry"></div> Raspberry Pi</div>
+  <div class="item"><div class="dot" data-role="vm"></div> Virtual Machine</div>
+  <div class="item"><div class="dot" data-role="unknown"></div> Unknown</div>
+  <div class="item"><div class="dot" data-role="embedded"></div> Embedded service (default creds risk)</div>
   <div class="sep"></div>
-  <div class="item">
-    <div class="edge-sample" style="background:repeating-linear-gradient(90deg,#333 0,#333 4px,transparent 4px,transparent 8px)"></div>
-    Uplink
-  </div>
-  <div class="item">
-    <div class="edge-sample" style="background:#00ccff44;height:2px"></div>
-    Backbone
-  </div>
-  <div class="item">
-    <div class="edge-sample" style="background:#222;height:1px"></div>
-    Client link
-  </div>
+  <div class="item"><div class="edge-sample" id="es-uplink"></div> Uplink</div>
+  <div class="item"><div class="edge-sample" id="es-backbone"></div> Backbone</div>
+  <div class="item"><div class="edge-sample" id="es-client"></div> Client link</div>
 </div>
 
 <div id="counter">// 0 devices</div>
 
-<div id="layout-btn" class="active" onclick="toggleLayout()">[ HIERARCHICAL ]</div>
+<div id="layout-btn" class="active" onclick="toggleLayout()">Hierarchical</div>
 
 <script>
 let network = null;
@@ -156,28 +105,79 @@ let currentTopology = null;
 let hierarchicalMode = true;
 let subnetsForDraw = [];
 
+const THEMES = {
+  dark: {
+    bg:"#09090b", card:"#18181b", border:"#27272a", fg:"#fafafa", muted:"#a1a1aa", subtle:"#71717a",
+    faint:"#52525b", dim:"#3f3f46", hl:"#fafafa", ok:"#22c55e", warn:"#fbbf24",
+    shadow:"rgba(0,0,0,0.6)", shadow2:"rgba(0,0,0,0.5)",
+    edge:"#3f3f46", edgeHi:"#71717a", edgeHover:"#52525b",
+    backbone:"#38bdf844", backboneHi:"#38bdf8cc", backboneHover:"#38bdf888", backboneSolid:"#38bdf8",
+    clientHi:"#fafafa88", clientHover:"#52525b",
+    subnetStroke:"rgba(250,250,250,0.14)", subnetFill:"rgba(250,250,250,0.02)", subnetText:"rgba(250,250,250,0.40)",
+    roles: {
+      gateway:{bg:"#052e16",border:"#22c55e"}, router:{bg:"#082f49",border:"#38bdf8"},
+      ap:{bg:"#431407",border:"#fb923c"}, switch:{bg:"#083344",border:"#22d3ee"},
+      pc:{bg:"#18181b",border:"#818cf8"}, apple:{bg:"#27272a",border:"#a1a1aa"},
+      mobile:{bg:"#500724",border:"#f472b6"}, raspberry:{bg:"#450a0a",border:"#ef4444"},
+      vm:{bg:"#2e1065",border:"#a78bfa"}, unknown:{bg:"#27272a",border:"#52525b"},
+      embedded:{bg:"#422006",border:"#fbbf24"},
+    },
+  },
+  light: {
+    bg:"#ffffff", card:"#ffffff", border:"#e4e4e7", fg:"#09090b", muted:"#52525b", subtle:"#71717a",
+    faint:"#a1a1aa", dim:"#a1a1aa", hl:"#09090b", ok:"#16a34a", warn:"#b45309",
+    shadow:"rgba(0,0,0,0.18)", shadow2:"rgba(0,0,0,0.14)",
+    edge:"#d4d4d8", edgeHi:"#71717a", edgeHover:"#a1a1aa",
+    backbone:"#0284c744", backboneHi:"#0284c7cc", backboneHover:"#0284c788", backboneSolid:"#0284c7",
+    clientHi:"#09090b88", clientHover:"#a1a1aa",
+    subnetStroke:"rgba(9,9,11,0.16)", subnetFill:"rgba(9,9,11,0.025)", subnetText:"rgba(9,9,11,0.45)",
+    roles: {
+      gateway:{bg:"#dcfce7",border:"#16a34a"}, router:{bg:"#e0f2fe",border:"#0284c7"},
+      ap:{bg:"#ffedd5",border:"#ea580c"}, switch:{bg:"#cffafe",border:"#0891b2"},
+      pc:{bg:"#f4f4f5",border:"#4f46e5"}, apple:{bg:"#f4f4f5",border:"#71717a"},
+      mobile:{bg:"#fce7f3",border:"#db2777"}, raspberry:{bg:"#fee2e2",border:"#dc2626"},
+      vm:{bg:"#ede9fe",border:"#7c3aed"}, unknown:{bg:"#f4f4f5",border:"#a1a1aa"},
+      embedded:{bg:"#fef3c7",border:"#b45309"},
+    },
+  },
+};
+let themeName = "dark";
+let T = THEMES.dark;
+
+function setTheme(name) {
+  themeName = THEMES[name] ? name : "dark";
+  T = THEMES[themeName];
+  document.documentElement.setAttribute("data-theme", themeName);
+  document.querySelectorAll("#legend .dot").forEach(function(el) {
+    const r = T.roles[el.getAttribute("data-role")];
+    if (r) { el.style.borderColor = r.border; el.style.background = r.bg; }
+  });
+  document.getElementById("es-uplink").style.background =
+    "repeating-linear-gradient(90deg," + T.edge + " 0," + T.edge + " 4px,transparent 4px,transparent 8px)";
+  document.getElementById("es-backbone").style.background = T.backboneSolid;
+  const c = document.getElementById("es-client");
+  c.style.background = T.edge; c.style.height = "1px";
+  if (currentTopology) _renderTopology(currentTopology);
+}
+window.setTheme = setTheme;
+
 function toggleLayout() {
   hierarchicalMode = !hierarchicalMode;
   const btn = document.getElementById("layout-btn");
-  btn.textContent = hierarchicalMode ? "[ HIERARCHICAL ]" : "[ FORCE ATLAS ]";
+  btn.textContent = hierarchicalMode ? "Hierarchical" : "Force Atlas";
   btn.className = hierarchicalMode ? "active" : "";
   if (currentTopology) _renderTopology(currentTopology);
 }
 
 function getRoleStyle(role) {
-  const styles = {
-    gateway:   { bg: "#003322", border: "#00ff99", size: 30, label: "GATEWAY" },
-    router:    { bg: "#001a33", border: "#00ccff", size: 24, label: "ROUTER" },
-    ap:        { bg: "#332200", border: "#ff9900", size: 22, label: "ACCESS POINT" },
-    switch:    { bg: "#001a2e", border: "#00aaff", size: 22, label: "SWITCH" },
-    pc:        { bg: "#1a1a2e", border: "#5555ff", size: 16, label: "PC" },
-    apple:     { bg: "#1a1a1a", border: "#aaaaaa", size: 16, label: "APPLE" },
-    mobile:    { bg: "#2e1a2e", border: "#ff5599", size: 14, label: "MOBILE" },
-    raspberry: { bg: "#2e0000", border: "#cc0000", size: 16, label: "RASPBERRY PI" },
-    vm:        { bg: "#1a0033", border: "#9900ff", size: 14, label: "VIRTUAL MACHINE" },
-    unknown:   { bg: "#1a1a1a", border: "#444444", size: 14, label: "UNKNOWN" },
+  const meta = {
+    gateway: [30, "GATEWAY"], router: [24, "ROUTER"], ap: [22, "ACCESS POINT"], switch: [22, "SWITCH"],
+    pc: [16, "PC"], apple: [16, "APPLE"], mobile: [14, "MOBILE"], raspberry: [16, "RASPBERRY PI"],
+    vm: [14, "VIRTUAL MACHINE"], unknown: [14, "UNKNOWN"],
   };
-  return styles[role] || styles.unknown;
+  const key = meta[role] ? role : "unknown";
+  const c = T.roles[key];
+  return { bg: c.bg, border: c.border, size: meta[key][0], label: meta[key][1] };
 }
 
 function getRole(device) {
@@ -205,29 +205,29 @@ function makeTooltip(role, device, style) {
   const ttl = device.ttl != null ? device.ttl : "—";
   const osHint = device.os_hint && device.os_hint !== "unknown" ? device.os_hint : "—";
   const snmpRow = device.snmp_desc
-    ? `<div style="color:#888;margin-bottom:2px;margin-top:2px">SNMP</div>
-       <div style="color:#aaaaaa;margin-bottom:0;font-size:10px;word-break:break-all">${device.snmp_desc.substring(0, 80)}${device.snmp_desc.length > 80 ? "…" : ""}</div>`
+    ? `<div style="color:${T.subtle};margin-bottom:2px;margin-top:2px">SNMP</div>
+       <div style="color:${T.muted};margin-bottom:0;font-size:10px;word-break:break-all">${device.snmp_desc.substring(0, 80)}${device.snmp_desc.length > 80 ? "…" : ""}</div>`
     : "";
   const embeddedRow = device.embedded_device
-    ? `<div style="color:#ffcc00;margin-bottom:2px;margin-top:2px">EMBEDDED SERVICE</div>
-       <div style="color:#ffcc00;margin-bottom:0;font-size:10px">${device.embedded_device} — ships with known default credentials, verify manually</div>`
+    ? `<div style="color:${T.roles.embedded.border};margin-bottom:2px;margin-top:2px">EMBEDDED SERVICE</div>
+       <div style="color:${T.roles.embedded.border};margin-bottom:0;font-size:10px">${device.embedded_device} — ships with known default credentials, verify manually</div>`
     : "";
   el.innerHTML = `
     <div style="color:${style.border};font-weight:bold;margin-bottom:6px;letter-spacing:1px">${style.label}</div>
-    <div style="color:#888;margin-bottom:2px">IP</div>
-    <div style="color:#e0e0e0;margin-bottom:6px">${device.ip}</div>
-    <div style="color:#888;margin-bottom:2px">MAC</div>
-    <div style="color:#e0e0e0;margin-bottom:6px">${device.mac}</div>
-    <div style="color:#888;margin-bottom:2px">VENDOR</div>
-    <div style="color:#e0e0e0;margin-bottom:6px">${device.vendor || "Unknown"}</div>
-    <div style="color:#888;margin-bottom:2px">HOSTNAME</div>
-    <div style="color:#e0e0e0;margin-bottom:6px">${device.hostname}</div>
+    <div style="color:${T.subtle};margin-bottom:2px">IP</div>
+    <div style="color:${T.fg};margin-bottom:6px">${device.ip}</div>
+    <div style="color:${T.subtle};margin-bottom:2px">MAC</div>
+    <div style="color:${T.fg};margin-bottom:6px">${device.mac}</div>
+    <div style="color:${T.subtle};margin-bottom:2px">VENDOR</div>
+    <div style="color:${T.fg};margin-bottom:6px">${device.vendor || "Unknown"}</div>
+    <div style="color:${T.subtle};margin-bottom:2px">HOSTNAME</div>
+    <div style="color:${T.fg};margin-bottom:6px">${device.hostname}</div>
     <div style="display:flex;gap:16px;margin-bottom:6px">
-      <div><div style="color:#888;margin-bottom:2px">TTL</div><div style="color:#e0e0e0">${ttl}</div></div>
-      <div><div style="color:#888;margin-bottom:2px">OS HINT</div><div style="color:#e0e0e0">${osHint}</div></div>
+      <div><div style="color:${T.subtle};margin-bottom:2px">TTL</div><div style="color:${T.fg}">${ttl}</div></div>
+      <div><div style="color:${T.subtle};margin-bottom:2px">OS HINT</div><div style="color:${T.fg}">${osHint}</div></div>
     </div>
-    <div style="color:#888;margin-bottom:2px">OPEN PORTS</div>
-    <div style="color:#e0e0e0;margin-bottom:${(snmpRow || embeddedRow) ? "6px" : "0"}">${ports}</div>
+    <div style="color:${T.subtle};margin-bottom:2px">OPEN PORTS</div>
+    <div style="color:${T.fg};margin-bottom:${(snmpRow || embeddedRow) ? "6px" : "0"}">${ports}</div>
     ${embeddedRow}
     ${snmpRow}
   `;
@@ -236,28 +236,28 @@ function makeTooltip(role, device, style) {
 
 function makeInternetTooltip() {
   const el = document.createElement("div");
-  el.innerHTML = `<div  style="color:#555;font-weight:bold;letter-spacing:1px">INTERNET</div><div style="color:#333;font-size:10px;margin-top:4px">External network uplink</div>`;
+  el.innerHTML = `<div  style="color:${T.subtle};font-weight:bold;letter-spacing:1px">INTERNET</div><div style="color:${T.faint};font-size:10px;margin-top:4px">External network uplink</div>`;
   return el;
 }
 
 function getEdgeStyle(type) {
   if (type === "uplink") return {
     dashes: [6, 4],
-    color: { color: "#222222", highlight: "#444444", hover: "#333333" },
+    color: { color: T.edge, highlight: T.edgeHi, hover: T.edgeHover },
     arrows: { to: { enabled: true, scaleFactor: 0.4, type: "arrow" } },
     width: 1,
     smooth: { type: "curvedCW", roundness: 0.2 },
   };
   if (type === "backbone") return {
     dashes: false,
-    color: { color: "#00ccff2a", highlight: "#00ccff88", hover: "#00ccff44" },
+    color: { color: T.backbone, highlight: T.backboneHi, hover: T.backboneHover },
     arrows: { to: { enabled: true, scaleFactor: 0.5, type: "arrow" } },
     width: 2,
     smooth: { type: "curvedCW", roundness: 0.15 },
   };
   return {
     dashes: false,
-    color: { color: "#1a1a1a", highlight: "#00ff9944", hover: "#252525" },
+    color: { color: T.edge, highlight: T.clientHi, hover: T.clientHover },
     arrows: { to: { enabled: true, scaleFactor: 0.35, type: "arrow" } },
     width: 1,
     smooth: { type: "curvedCW", roundness: 0.12 },
@@ -269,9 +269,9 @@ function buildOptions() {
     return {
       nodes: {
         shape: "dot",
-        font: { color: "#666666", face: "monospace", size: 10 },
+        font: { color: T.subtle, face: "monospace", size: 10 },
         borderWidth: 2,
-        shadow: { enabled: true, color: "rgba(0,0,0,0.6)", size: 10 },
+        shadow: { enabled: true, color: T.shadow, size: 10 },
       },
       edges: { shadow: false },
       layout: {
@@ -312,9 +312,9 @@ function buildOptions() {
   return {
     nodes: {
       shape: "dot",
-      font: { color: "#666666", face: "monospace", size: 10 },
+      font: { color: T.subtle, face: "monospace", size: 10 },
       borderWidth: 2,
-      shadow: { enabled: true, color: "rgba(0,0,0,0.5)", size: 8 },
+      shadow: { enabled: true, color: T.shadow2, size: 8 },
     },
     edges: { shadow: false },
     layout: { hierarchical: { enabled: false } },
@@ -368,8 +368,8 @@ function _drawSubnetBoxes(ctx) {
 
     ctx.save();
     ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = "#00ff9918";
-    ctx.fillStyle = "#00ff9904";
+    ctx.strokeStyle = T.subnetStroke;
+    ctx.fillStyle = T.subnetFill;
     ctx.lineWidth = 1;
     const r = 10;
     ctx.beginPath();
@@ -388,7 +388,7 @@ function _drawSubnetBoxes(ctx) {
 
     ctx.setLineDash([]);
     ctx.font = "9px monospace";
-    ctx.fillStyle = "#00ff9940";
+    ctx.fillStyle = T.subnetText;
     ctx.fillText(snet.network || "", x1 + 6, y1 + 13);
     ctx.restore();
   });
@@ -425,12 +425,12 @@ function _renderTopology(topology) {
     shape: "dot",
     size: 18,
     color: {
-      background: "#0d0d0d",
-      border: "#222222",
-      highlight: { background: "#111111", border: "#333333" },
-      hover: { background: "#111111", border: "#333333" },
+      background: T.bg,
+      border: T.border,
+      highlight: { background: T.card, border: T.dim },
+      hover: { background: T.card, border: T.dim },
     },
-    font: { color: "#333333", size: 10, face: "monospace" },
+    font: { color: T.faint, size: 10, face: "monospace" },
     title: makeInternetTooltip(),
   });
 
@@ -441,7 +441,7 @@ function _renderTopology(topology) {
     const level = (levelMap[device.ip] !== undefined) ? levelMap[device.ip] : 3;
     const isHighLevel = level <= 2;
     const flagged = !!device.embedded_device;
-    const borderColor = flagged ? "#ffcc00" : style.border;
+    const borderColor = flagged ? T.roles.embedded.border : style.border;
     const label = device.ip + (hostname ? "\n" + hostname : "") + (flagged ? "\n⚠ " + device.embedded_device : "");
 
     nodes.add({
@@ -452,12 +452,12 @@ function _renderTopology(topology) {
       color: {
         background: style.bg,
         border: borderColor,
-        highlight: { background: style.bg, border: "#00ff99" },
+        highlight: { background: style.bg, border: T.hl },
         hover: { background: style.bg, border: borderColor },
       },
       size: style.size,
       font: {
-        color: flagged ? "#ffcc00" : (role === "gateway" ? "#00ff99" : (isHighLevel ? "#aaaaaa" : "#666666")),
+        color: flagged ? T.roles.embedded.border : (role === "gateway" ? T.ok : (isHighLevel ? T.muted : T.subtle)),
         size: 10,
         bold: role === "gateway" || flagged,
         face: "monospace",
@@ -540,6 +540,7 @@ function updateGraph(topologyJson) {
   currentTopology = topology;
   _renderTopology(topology);
 }
+setTheme("dark");
 </script>
 </body>
 </html>
